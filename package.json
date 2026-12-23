@@ -1,0 +1,31 @@
+{
+  "name": "bandmates",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint app lib"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "@tensorflow/tfjs": "^4.22.0",
+    "buffer": "^6.0.3",
+    "leaflet": "^1.9.4",
+    "next": "16.5.3",
+    "nsfwjs": "^4.3.0",
+    "obscenity": "^0.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.3",
+    "typescript": "^5"
+  }
+}

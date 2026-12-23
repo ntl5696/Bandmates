@@ -1,0 +1,31 @@
+{
+  "version": "5",
+  "specifiers": {
+    "jsr:@std/encoding@1": "1.0.11"
+  },
+  "jsr": {
+    "@std/encoding@1.0.11": {
+      "integrity": "e7cef2f0b3153bccc17431e7c864a1de03a4b6d9647389c43e08aaa775d37385"
+    }
+  },
+  "workspace": {
+    "packageJson": {
+      "dependencies": [
+        "npm:@supabase/supabase-js@^2.121.0",
+        "npm:@tensorflow/tfjs@^4.22.0",
+        "npm:@types/node@20",
+        "npm:@types/react-dom@19",
+        "npm:@types/react@19",
+        "npm:buffer@^6.0.3",
+        "npm:eslint-config-next@16.5.3",
+        "npm:eslint@9",
+        "npm:next@16.5.3",
+        "npm:nsfwjs@^4.3.0",
+        "npm:obscenity@~0.4.6",
+        "npm:react-dom@19.3.1",
+        "npm:react@19.3.1",
+        "npm:typescript@5"
+      ]
+    }
+  }
+}
