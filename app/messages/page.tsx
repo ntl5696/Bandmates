@@ -73,6 +73,9 @@ export default function MessagesPage() {
         const { data } = await supabase.from("profiles").select("id, username, name, show_name, avatar_url, area").in("id", friendIds);
         if (stale) return;
         setFriends(data ?? []);
+      } else {
+        // Coming back after unfriending or blocking the last one.
+        setFriends([]);
       }
       setStatus("ready");
 

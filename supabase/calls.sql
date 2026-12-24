@@ -241,6 +241,7 @@ as $$
 $$;
 
 -- Calls going on in your chats, and whether they should be ringing for you.
+-- blocks.sql replaces this with one that respects blocks: run it again after this file.
 drop function if exists public.active_calls();
 create or replace function public.active_calls()
 returns table (id uuid, conversation_id uuid, started_by uuid, kind text, is_group boolean, ringing boolean)
