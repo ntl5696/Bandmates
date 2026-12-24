@@ -1,10 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import Icon from "../Icon";
-import { supabase } from "../../lib/supabase";
+import { checkPassword, supabase } from "../../lib/supabase";
 
 const MIN_PASSWORD = 8;
 type Note = { text: string; error?: boolean } | null;
@@ -23,12 +22,11 @@ export default function AccountSettings({ user }: { user: User }) {
   return (
     <section className="settings-panel settings-section" id="account" aria-labelledby="account-heading">
       <div className="settings-section-heading">
-        <span className="settings-section-icon" aria-hidden="true"><Icon name="shield" size={20} /></span>
-        <div><h2 id="account-heading">Account</h2><p>Your email, password and sign-in.</p></div>
+        <span className="settings-section-icon" aria-hidden="true"><Icon name="user" size={20} /></span>
+        <div><h2 id="account-heading">Account</h2><p>Your email and password.</p></div>
       </div>
       <EmailForm user={user} />
       <PasswordForm user={user} googleOnly={googleOnly} />
-      <SignOutEverywhere />
     </section>
   );
 }
@@ -85,14 +83,15 @@ function PasswordForm({ user, googleOnly }: { user: User; googleOnly: boolean })
       // Like Instagram, ask for the current password first, so someone at an unlocked device can't change it.
       if (!googleOnly) {
         if (!user.email) throw new Error("Your account has no email to check the password against.");
-        const check = await supabase.auth.signInWithPassword({ email: user.email, password: current });
-        if (check.error) throw new Error(/invalid/i.test(check.error.message) ? "Your current password is wrong. If you never set one, use \"Email me a reset link\"." : check.error.message);
+        const wrong = await checkPassword(user.email, current);
+        if (wrong) throw new Error(/invalid/i.test(wrong.message) ? "Your current password is wrong. If you never set one, use \"Email me a reset link\"." : wrong.message);
       }
       const { error } = await supabase.auth.updateUser({ password: next });
       if (error) throw new Error(/reauthenticat/i.test(error.message) ? "For your security, sign out and back in, then change your password." : error.message);
-      if (logOutOthers) await supabase.auth.signOut({ scope: "others" });
+      const others = logOutOthers ? await supabase.auth.signOut({ scope: "others" }) : null;
       setCurrent(""); setNext(""); setConfirm("");
-      setNote({ text: logOutOthers ? "Password changed. You've been logged out everywhere else." : "Password changed." });
+      if (others?.error) setNote({ text: `Password changed, but we couldn't log out your other devices: ${others.error.message}`, error: true });
+      else setNote({ text: logOutOthers ? "Password changed. You've been logged out everywhere else." : "Password changed." });
     } catch (problem) {
       setNote({ text: problem instanceof Error ? problem.message : "Couldn't change your password.", error: true });
     } finally {
@@ -108,7 +107,7 @@ function PasswordForm({ user, googleOnly }: { user: User; googleOnly: boolean })
   }
 
   return (
-    <form className="profile-form settings-form settings-group" onSubmit={submit}>
+    <form className="profile-form settings-form settings-group settings-last" onSubmit={submit}>
       <h3><Icon name="key" size={17} /> Password</h3>
       <p className="settings-help">{googleOnly ? "You sign in with Google. Set a password to also sign in with your email." : `Use at least ${MIN_PASSWORD} characters. A mix of words, numbers and symbols is strongest.`}</p>
       {/* Lets password managers match this form to your account. */}
@@ -123,27 +122,5 @@ function PasswordForm({ user, googleOnly }: { user: User; googleOnly: boolean })
       </div>
       <NoteLine note={note} />
     </form>
-  );
-}
-
-function SignOutEverywhere() {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function signOutAll() {
-    if (!window.confirm("Log out of Bandmates on every device, including this one?")) return;
-    setBusy(true);
-    const { error } = await supabase.auth.signOut({ scope: "global" });
-    setBusy(false);
-    if (error) setError(error.message);
-    else router.push("/login");
-  }
-  return (
-    <div className="settings-group settings-last">
-      <h3><Icon name="logout" size={17} /> Where you&apos;re logged in</h3>
-      <p className="settings-help">Lost a phone or used a shared computer? Log out everywhere at once.</p>
-      <button type="button" className="button button-outline button-sm" onClick={signOutAll} disabled={busy}>{busy ? "Logging out..." : "Log out of all devices"}</button>
-      {error && <p className="settings-error" role="alert">{error}</p>}
-    </div>
   );
 }

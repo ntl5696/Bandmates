@@ -5,6 +5,8 @@ import BrandMark from "./BrandMark";
 import CallProvider from "./calls/CallProvider";
 import OnboardingGate from "./OnboardingGate";
 import { PreferencesProvider } from "./PreferencesProvider";
+import LoginAlert from "./LoginAlert";
+import SecurityGate from "./SecurityGate";
 import SiteHeader from "./SiteHeader";
 import Tour from "./Tour";
 import "./globals.css";
@@ -23,10 +25,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <body>
         <PreferencesProvider>
           <a className="skip-link" href="#main-content">Skip to main content</a>
+          <SecurityGate>
           <SiteHeader />
+          <LoginAlert />
           <Suspense fallback={null}><OnboardingGate /></Suspense>
           <Suspense fallback={null}><Tour /></Suspense>
           <CallProvider><main id="main-content" tabIndex={-1}>{children}</main></CallProvider>
+          </SecurityGate>
           <footer className="site-footer">
             <Link className="brand footer-brand" href="/"><BrandMark />bandmates<span className="brand-period">.</span></Link>
             <span>Good music has no borders.</span>

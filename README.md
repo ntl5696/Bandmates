@@ -17,7 +17,8 @@ with Supabase for email-link sign-in and profile storage.
   first), Requests, and Your friends.
 - `/messages` is your inbox: one-to-one chats with friends and group chats.
 - `/profile` creates or edits your musician profile.
-- `/settings` has your account (email, password, logging out everywhere), privacy
+- `/settings` has your account (email, password), security (two-step login, devices,
+  connected accounts, recent security activity), privacy
   (private account, showing your name, the map, suggestions), and display options.
 - `/musicians/[id]` shows an individual musician's profile, with their post and
   friend counts, their posts, and their friends. The Profile link in the menu
@@ -66,8 +67,10 @@ motion; and a keyboard-accessible skip link.
    [`supabase/chat-mutes.sql`](supabase/chat-mutes.sql),
    [`supabase/calls.sql`](supabase/calls.sql),
    [`supabase/posts.sql`](supabase/posts.sql),
-   [`supabase/map.sql`](supabase/map.sql), and
-   [`supabase/account.sql`](supabase/account.sql), in that order.
+   [`supabase/map.sql`](supabase/map.sql),
+   [`supabase/account.sql`](supabase/account.sql), and
+   [`supabase/security.sql`](supabase/security.sql), in that order.
+   Run `security.sql` again whenever you add a table, so it's protected too.
    If you ever re-run `friends.sql`, run `account.sql` again afterwards: both
    define the friend-suggestions function, and `account.sql` has the newer one.
    They set up picture storage, picture checking, profile reports, friends,
@@ -220,16 +223,52 @@ choose. A hidden name isn't on the public profile at all: it's kept in the
 
 Settings has:
 
-- **Account**: change your email (Supabase sends a confirmation link), change your
-  password (your current password is checked first) or get a reset link, and log
-  out of all devices.
+- **Account**: change your email (Supabase sends a confirmation link), and change your
+  password (your current password is checked first) or get a reset link.
+- **Security**: see [Account security](#account-security).
 - **Privacy**: a private account (only friends see your posts, likes and comments,
   enforced by the database), showing your name, showing your city on the map, and
-  appearing in friend suggestions.
+  appearing in friend suggestions, and who can send you friend requests.
 
 Post pictures and songs are stored in public storage buckets, so anyone who
 already has a file's direct link can still open it. A private account stops
 people from finding or loading your posts in the app.
+
+## Account security
+
+`supabase/security.sql` sets this up, and the database enforces it, so it can't be
+skipped by calling the API directly.
+
+- **Two-step login.** Codes from an authenticator app, with 10 single-use recovery
+  codes. Until a code is entered, a login with only the password can't read or change
+  anything in the database. Using a recovery code turns two-step login off, so it can
+  be set up again. Someone who loses both their phone and their codes needs an admin to
+  delete their factor in the Supabase dashboard, after making sure it's really them.
+- **Where you're logged in.** Every device, with a button to log each one out. It stops
+  working right away, not when its access token expires.
+- **Login alerts.** Your other devices ask "Was this you?" about a new login. A new login
+  can't approve itself.
+- **Security activity.** Password, email and two-step changes, and the account emails that
+  were sent, so members can tell a real email from a fake one.
+- **Limits** on messages, friend requests, posts, comments, likes, reports and calls (the
+  numbers are in section 4 of `security.sql`), and on guessing recovery codes.
+- **Scam links.** Links to sites in `blocked_domains` are refused everywhere. Chats also
+  warn about disguised or shortened links and about messages asking for a password or code.
+- **Impersonation.** Usernames that look like the Bandmates team are refused, and
+  "Pretending to be someone else" is a report reason.
+- **Browser protections** (`next.config.ts`): https only, no showing the site inside other
+  sites, and the camera and microphone only for Bandmates itself.
+
+Supabase itself stores passwords hashed and limits login attempts.
+
+### Turn on in the Supabase dashboard
+
+- **Authentication → Multi-Factor**: make sure authenticator apps (TOTP) are enabled.
+- **Emails → Security notifications**: turn on emails for password, email and two-step changes.
+- **Leaked password protection** (paid plans) refuses passwords found in known breaches.
+- **Manual linking**, if members should be able to connect Google in Settings.
+- **Passkeys** (in beta at Supabase) are hidden until you enable them under
+  Authentication → Passkeys with your site's domain, then set `NEXT_PUBLIC_PASSKEYS=on`.
 
 ## Messages
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usernameProblem } from "./profiles";
+import { isReservedUsername, usernameProblem } from "./profiles";
 import { supabase } from "./supabase";
 
 export type UsernameStatus = "idle" | "checking" | "available" | "taken" | "error";
@@ -16,6 +16,7 @@ export function useUsernameStatus(userId: string | undefined, username: string, 
     let stale = false;
     const timer = setTimeout(async () => {
       const finish = (status: UsernameStatus) => { if (!stale) setResult({ username: toCheck, status }); };
+      if (isReservedUsername(toCheck)) { finish("taken"); return; }
       finish("checking");
       // Also counts usernames someone gave up in the last 14 days, which are held for them.
       const held = await supabase.rpc("username_available", { handle: toCheck });

@@ -3,6 +3,7 @@
 import Icon from "./Icon";
 import Link from "next/link";
 import { useState } from "react";
+import { passkeyErrorMessage, PASSKEYS_ON } from "../lib/passkeys";
 import { supabase } from "../lib/supabase";
 import { useUser } from "../lib/useUser";
 
@@ -101,6 +102,20 @@ export default function SignIn() {
     }
   }
 
+  async function signInWithPasskey() {
+    setWorking(true);
+    setNote("");
+    setErrorMessage("");
+    try {
+      const { error } = await supabase.auth.signInWithPasskey();
+      if (error) setErrorMessage(passkeyErrorMessage(error));
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? passkeyErrorMessage(error) : "Could not use your passkey. Please try again.");
+    } finally {
+      setWorking(false);
+    }
+  }
+
   if (user === undefined) return <p className="page-loading" role="status">Checking your sign-in...</p>;
   if (user) return <div className="signin-return"><p role="status">You&apos;re already signed in. Your next bandmate is waiting.</p><Link className="button button-primary" href="/discover">Go to discover <Icon name="arrow-right" /></Link></div>;
 
@@ -119,6 +134,7 @@ export default function SignIn() {
         <>
           <div className="oauth-buttons">
             <button type="button" className="oauth-button" disabled={working} onClick={() => signInWith("google")}><span className="oauth-mark google-mark" aria-hidden="true">G</span>Continue with Google</button>
+            {PASSKEYS_ON && mode === "sign-in" && <button type="button" className="oauth-button" disabled={working} onClick={() => void signInWithPasskey()}><Icon name="key" size={18} />Sign in with a passkey</button>}
           </div>
           <div className="auth-divider"><span>or continue with email</span></div>
         </>

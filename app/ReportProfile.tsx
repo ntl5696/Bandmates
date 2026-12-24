@@ -9,6 +9,7 @@ const reasons = [
   { value: "inappropriate_photo", label: "Inappropriate picture or banner" },
   { value: "offensive_text", label: "Offensive name or text" },
   { value: "spam_or_fake", label: "Spam or fake profile" },
+  { value: "impersonation", label: "Pretending to be someone else" },
   { value: "other", label: "Something else" },
 ] as const;
 
@@ -42,6 +43,7 @@ export default function ReportProfile({ profileId, profileName }: { profileId: s
     if (insertError) {
       // 23505 = the one-open-report-per-profile rule.
       if (insertError.code === "23505") setSent(true);
+      else if (insertError.code === "23514") setError("That reason isn't set up yet. Please choose \"Spam or fake profile\" instead.");
       else setError(/relation .* does not exist|profile_reports/.test(insertError.message)
         ? "Reporting isn't set up yet. Please try again later."
         : `Couldn't send your report: ${insertError.message}`);

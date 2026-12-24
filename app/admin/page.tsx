@@ -16,6 +16,7 @@ const reasonLabels: Record<string, string> = {
   inappropriate_photo: "Inappropriate picture or banner",
   offensive_text: "Offensive name or text",
   spam_or_fake: "Spam or fake profile",
+  impersonation: "Pretending to be someone else",
   other: "Something else",
 };
 
