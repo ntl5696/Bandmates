@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Icon from "./Icon";
 import { blockedLanguageMessage, containsBlockedLanguage } from "../lib/moderation";
 import { REQUEST_NOTE_LIMIT } from "../lib/friends";
+import { useModal } from "../lib/useModal";
 
 type FriendRequestDialogProps = {
   name: string;
@@ -20,7 +21,7 @@ export default function FriendRequestDialog({ name, onCancel, onSend }: FriendRe
   const [error, setError] = useState("");
   const flagged = containsBlockedLanguage(note);
 
-  useEffect(() => { dialogRef.current?.showModal(); }, []);
+  useModal(dialogRef);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

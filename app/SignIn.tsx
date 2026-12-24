@@ -59,10 +59,10 @@ export default function SignIn() {
         const { data, error } = await supabase.auth.signUp({
           email: cleanEmail,
           password,
-          options: { emailRedirectTo: redirectTo },
+          options: { emailRedirectTo: `${window.location.origin}/welcome` },
         });
         if (error) setErrorMessage(error.message);
-        else setNote(data.session ? "Your account is ready. Welcome to Bandmates!" : "Check your email to confirm your account.");
+        else setNote(data.session ? "Your account is ready. Let's set it up..." : "Check your email to confirm your account, then we'll help you set up your profile.");
       } else if (mode === "forgot-password") {
         const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
           redirectTo: `${window.location.origin}/update-password`,

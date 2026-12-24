@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Icon from "./Icon";
 import { supabase } from "../lib/supabase";
+import { useModal } from "../lib/useModal";
 
 const reasons = [
   { value: "inappropriate_photo", label: "Inappropriate picture or banner" },
@@ -21,12 +22,9 @@ export default function ReportProfile({ profileId, profileName }: { profileId: s
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
 
-  useEffect(() => {
-    if (open) dialogRef.current?.showModal();
-  }, [open]);
+  useModal(dialogRef, open);
 
   function close() {
-    dialogRef.current?.close();
     setOpen(false);
     setError("");
   }

@@ -9,6 +9,7 @@ import PeoplePicker from "./PeoplePicker";
 import { ChatAvatar, chatPreview, chatTitle, type MiniProfile, type ProfileMap } from "./shared";
 import { supabase } from "../../lib/supabase";
 import { useUser } from "../../lib/useUser";
+import { isMuted, loadMutes, type ChatMutes } from "../../lib/chat-mutes";
 import { myFriendships, otherPerson, type Friendship } from "../../lib/friends";
 import { createGroupChat, listConversations, messagesErrorMessage, shortTime, startDirectChat, type ConversationSummary } from "../../lib/messages";
 
@@ -21,6 +22,7 @@ export default function MessagesPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<ProfileMap>(new Map());
   const [friends, setFriends] = useState<MiniProfile[]>([]);
+  const [mutes, setMutes] = useState<ChatMutes>(new Map());
   const [search, setSearch] = useState("");
   const [composing, setComposing] = useState(false);
   const [notice, setNotice] = useState("");
@@ -37,7 +39,12 @@ export default function MessagesPage() {
   }, []);
 
   const refreshInbox = useCallback(async () => {
-    const list = await listConversations();
+    const [list, muted] = await Promise.all([
+      listConversations(),
+      // Chats still work if this fails, for example before chat-mutes.sql is run.
+      loadMutes().catch(error => { console.error("Could not load muted chats:", error); return null; }),
+    ]);
+    if (muted) setMutes(muted);
     setChats(list);
     await ensureProfiles(list.flatMap(chat => [...chat.member_ids, chat.last_sender_id]));
   }, [ensureProfiles]);
@@ -101,6 +108,10 @@ export default function MessagesPage() {
 
   const onRead = useCallback((id: string) => {
     setChats(current => current.map(chat => (chat.id === id ? { ...chat, unread_count: 0 } : chat)));
+  }, []);
+
+  const onMuteChange = useCallback((id: string, until: string | null | undefined) => {
+    setMutes(current => { const next = new Map(current); if (until === undefined) next.delete(id); else next.set(id, until); return next; });
   }, []);
 
   const friendIds = useMemo(() => new Set(friends.map(friend => friend.id)), [friends]);
@@ -171,6 +182,7 @@ export default function MessagesPage() {
                       <span className="inbox-title"><strong>{title}</strong><time dateTime={chat.last_message_at}>{shortTime(chat.last_message_at)}</time></span>
                       <span className="inbox-preview">{chatPreview(chat, user.id, profiles)}</span>
                     </span>
+                    {isMuted(mutes.get(chat.id)) && <span className="inbox-muted"><Icon name="bell-off" size={15} /><span className="visually-hidden">Muted</span></span>}
                     {unread && <span className="inbox-dot"><span className="visually-hidden">{chat.unread_count} unread</span></span>}
                   </button>
                 </li>
@@ -190,6 +202,8 @@ export default function MessagesPage() {
             ensureProfiles={ensureProfiles}
             friends={friends}
             friendIds={friendIds}
+            mutedUntil={mutes.get(selected)}
+            onMuteChange={onMuteChange}
             onBack={() => select(null)}
             onRead={onRead}
             onChanged={scheduleRefresh}

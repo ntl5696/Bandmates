@@ -10,7 +10,8 @@ import { supabase } from "../lib/supabase";
 import { useUser } from "../lib/useUser";
 import { handleOf, PROFILE_SAVED_EVENT, profileHref, type ProfileSavedDetail } from "../lib/profiles";
 import { FRIENDS_CHANGED_EVENT } from "../lib/friends";
-import { MESSAGES_CHANGED_EVENT, unreadConversationsCount } from "../lib/messages";
+import { dingFor, readyDing } from "../lib/message-ding";
+import { MESSAGES_CHANGED_EVENT, unreadConversationsCount, type Message } from "../lib/messages";
 
 const links: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "Home", icon: "home" },
@@ -21,7 +22,7 @@ const links: { href: string; label: string; icon: IconName }[] = [
   { href: "/profile", label: "Profile", icon: "user" },
 ];
 
-type NavLinkProps = ComponentProps<typeof Link> & { isActive: (pathname: string) => boolean };
+type NavLinkProps = ComponentProps<typeof Link> & { "data-tour"?: string; isActive: (pathname: string) => boolean };
 
 /** The link, marked as the current page. Reading the address is the only part that waits for the browser. */
 function CurrentLink({ isActive, ...props }: NavLinkProps) {
@@ -66,7 +67,7 @@ export default function SiteHeader() {
     return () => { stale = true; window.removeEventListener(FRIENDS_CHANGED_EVENT, count); document.removeEventListener("visibilitychange", onVisible); };
   }, [user]);
 
-  // Chats with unread messages, kept live as messages arrive.
+  // Chats with unread messages, kept live as messages arrive, with a ding for new ones.
   useEffect(() => {
     if (!user) return;
     let stale = false;
@@ -79,14 +80,19 @@ export default function SiteHeader() {
     };
     count();
     const channel = supabase.channel(`unread:${user.id}:${crypto.randomUUID()}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, count)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, payload => {
+        count();
+        void dingFor(payload.new as Message, user.id);
+      })
       .subscribe();
+    const stopDing = readyDing();
     const onVisible = () => { if (document.visibilityState === "visible") count(); };
     window.addEventListener(MESSAGES_CHANGED_EVENT, count);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       stale = true;
       clearTimeout(timer);
+      stopDing();
       void supabase.removeChannel(channel);
       window.removeEventListener(MESSAGES_CHANGED_EVENT, count);
       document.removeEventListener("visibilitychange", onVisible);
@@ -150,7 +156,7 @@ export default function SiteHeader() {
         <Link className="brand" href="/" aria-label="Bandmates home"><BrandMark />bandmates<span className="brand-period">.</span></Link>
         <nav className="main-nav" aria-label="Main navigation">
           {links.map(link => (
-            <NavLink key={link.href} className="nav-link" href={hrefFor(link.href)} isActive={activeFor(link.href)}>
+            <NavLink key={link.href} data-tour={link.href} className="nav-link" href={hrefFor(link.href)} isActive={activeFor(link.href)}>
               <span className="nav-icon">
                 <Icon name={link.icon} size={20} />
                 {badges[link.href] > 0 && <span className="nav-badge" aria-hidden="true">{badges[link.href] > 9 ? "9+" : badges[link.href]}</span>}
@@ -161,7 +167,7 @@ export default function SiteHeader() {
           ))}
         </nav>
         <div className="nav-account">
-          <NavLink className="icon-button" href="/settings" aria-label="Settings" title="Settings" isActive={activeFor("/settings")}><Icon name="settings" size={18} /></NavLink>
+          <NavLink data-tour="/settings" className="icon-button" href="/settings" aria-label="Settings" title="Settings" isActive={activeFor("/settings")}><Icon name="settings" size={18} /></NavLink>
           {user ? (
             <>
               {isAdmin && <Link className="icon-button" href="/admin" aria-label="Review reports" title="Review reports"><Icon name="shield" size={18} /></Link>}

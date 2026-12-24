@@ -76,3 +76,20 @@ export function nextUsernameChange(changedAt: string | null | undefined, now = D
   const next = Date.parse(changedAt) + USERNAME_COOLDOWN_DAYS * 24 * 60 * 60 * 1000;
   return next > now ? new Date(next) : null;
 }
+
+/** What to tell someone when saving their profile fails. */
+export function profileSaveErrorMessage(error: { message: string; code?: string; hint?: string | null }, username: string) {
+  const { message } = error;
+  if (error.hint === "username_cooldown" || error.hint === "username_held") return message;
+  if (isUsernameTaken(error)) return `@${username} is taken. Try another username.`;
+  if (/username|show_name|private_account|profiles_name_check|profile_private/.test(message)) return "Usernames and privacy aren't set up in the database yet. Run supabase/account.sql in the Supabase SQL Editor.";
+  if (/avatar_url|banner_url/.test(message)) return "Profile pictures aren't set up in the database yet. Run supabase/profile-images.sql in the Supabase SQL Editor.";
+  if (/latitude|longitude/.test(message)) return "City locations aren't set up in the database yet. Run supabase/friends.sql in the Supabase SQL Editor.";
+  if (/show_on_map/.test(message)) return "The musicians map isn't set up in the database yet. Run supabase/map.sql in the Supabase SQL Editor.";
+  return message;
+}
+
+/** Whether a save failed because someone else has (or recently had) the username. */
+export function isUsernameTaken(error: { message: string; code?: string; hint?: string | null }) {
+  return error.hint === "username_held" || (error.code === "23505" && /username/.test(error.message));
+}

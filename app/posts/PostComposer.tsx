@@ -9,6 +9,7 @@ import { checkImageFile, loadImage, savePostImage } from "../../lib/profile-imag
 import {
   CAPTION_LIMIT, checkAudioFile, createPost, deletePostFiles, MAX_PHOTOS, MAX_TAGS, parseVideoLink, uploadSong, type PostKind,
 } from "../../lib/posts";
+import { useModal } from "../../lib/useModal";
 
 type Picked = { key: string; url: string; image: HTMLImageElement };
 
@@ -41,8 +42,9 @@ export default function PostComposer({ me, startWith = "photo", onCancel, onPost
   // Object URLs to release when the composer closes.
   const urls = useRef<string[]>([]);
 
+  useModal(dialogRef);
+
   useEffect(() => {
-    dialogRef.current?.showModal();
     const made = urls.current;
     return () => { for (const url of made) URL.revokeObjectURL(url); };
   }, []);
