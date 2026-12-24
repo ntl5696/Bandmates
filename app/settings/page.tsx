@@ -8,10 +8,12 @@ import { useUser } from "../../lib/useUser";
 import AccountSettings from "./AccountSettings";
 import DisplayOptions from "./DisplayOptions";
 import PrivacySettings from "./PrivacySettings";
+import SecuritySettings from "./SecuritySettings";
 
 const SECTIONS: { href: string; label: string; icon: IconName }[] = [
-  { href: "/profile", label: "Edit profile", icon: "user" },
-  { href: "#account", label: "Account", icon: "shield" },
+  { href: "/profile", label: "Edit profile", icon: "edit" },
+  { href: "#account", label: "Account", icon: "user" },
+  { href: "#security", label: "Security", icon: "shield" },
   { href: "#privacy", label: "Privacy", icon: "lock" },
   { href: "#display", label: "Display and accessibility", icon: "palette" },
 ];
@@ -47,6 +49,7 @@ export default function SettingsPage() {
         </p>
       )}
       {user && <AccountSettings user={user} />}
+      {user && <SecuritySettings key={user.id} user={user} />}
       {user && <PrivacySettings user={user} />}
 
       <div className="settings-panel settings-section" id="display">

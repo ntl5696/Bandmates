@@ -10,6 +10,8 @@ export type Profile = {
   username_changed_at?: string | null;
   /** Only friends see their posts. */
   private_account?: boolean;
+  /** Who can send them friend requests. Missing before security.sql. */
+  friend_requests?: "everyone" | "friends_of_friends" | "nobody";
   /** Whether they're suggested to other people on the Friends page. */
   show_in_suggestions?: boolean;
   area: string;
@@ -59,6 +61,12 @@ export function usernameProblem(username: string) {
   return null;
 }
 
+/** Names that could pass for the Bandmates team. supabase/security.sql refuses the same ones. */
+export function isReservedUsername(username: string) {
+  const plain = username.replace(/0/g, "o").replace(/1/g, "i").replace(/[._]/g, "");
+  return plain.includes("bandmates") || /^(the)?(admin|administrator|support|help|helpdesk|security|official|moderator|mod|staff|team|system|root)(team)?$/.test(plain);
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isProfileId = (value: string) => UUID.test(value);
 
@@ -80,7 +88,7 @@ export function nextUsernameChange(changedAt: string | null | undefined, now = D
 /** What to tell someone when saving their profile fails. */
 export function profileSaveErrorMessage(error: { message: string; code?: string; hint?: string | null }, username: string) {
   const { message } = error;
-  if (error.hint === "username_cooldown" || error.hint === "username_held") return message;
+  if (["username_cooldown", "username_held", "username_reserved", "blocked_link"].includes(error.hint ?? "")) return message;
   if (isUsernameTaken(error)) return `@${username} is taken. Try another username.`;
   if (/username|show_name|private_account|profiles_name_check|profile_private/.test(message)) return "Usernames and privacy aren't set up in the database yet. Run supabase/account.sql in the Supabase SQL Editor.";
   if (/avatar_url|banner_url/.test(message)) return "Profile pictures aren't set up in the database yet. Run supabase/profile-images.sql in the Supabase SQL Editor.";

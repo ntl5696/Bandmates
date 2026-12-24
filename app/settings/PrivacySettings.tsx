@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import Icon from "../Icon";
+import FriendRequestSetting from "./FriendRequestSetting";
 import { forgetProfile } from "../../lib/profile-cache";
 import { POSTS_CHANGED_EVENT } from "../../lib/posts";
 import { supabase } from "../../lib/supabase";
@@ -113,6 +114,7 @@ export default function PrivacySettings({ user, inSetup = false }: { user: User;
       </div>
 
       {content}
+      {status === "ready" && <FriendRequestSetting userId={user.id} />}
     </section>
   );
 }

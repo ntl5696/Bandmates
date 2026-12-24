@@ -10,6 +10,7 @@ import GroupInfo from "./GroupInfo";
 import MuteMenu from "./MuteMenu";
 import { ChatAvatar, chatTitle, firstName, type MiniProfile, type ProfileMap } from "./shared";
 import { supabase } from "../../lib/supabase";
+import { messageWarning } from "../../lib/links";
 import { blockedLanguageMessage, containsBlockedLanguage } from "../../lib/moderation";
 import {
   dayLabel, loadConversation, loadMessages, markRead, MESSAGE_LIMIT, sendMessage, unsendMessage, type Member, type Message,
@@ -263,6 +264,7 @@ export default function ChatThread({ conversationId, me, profiles, ensureProfile
             const last = !joins(message, next);
             const mine = message.sender_id === me;
             const sender = message.sender_id ? profiles.get(message.sender_id) : undefined;
+            const warning = mine ? null : messageWarning(message.body);
 
             return [divider, (
               <li key={message.id} className={`chat-row${mine ? " is-mine" : ""}${first ? " is-first" : ""}${last ? " is-last" : ""}`}>
@@ -280,6 +282,7 @@ export default function ChatThread({ conversationId, me, profiles, ensureProfile
                       <button type="button" className="icon-button chat-unsend" onClick={() => unsend(message)} aria-label="Unsend message" title="Unsend"><Icon name="trash" size={14} /></button>
                     )}
                   </div>
+                  {warning && <p className="chat-warning"><Icon name="shield" size={14} /> {warning}</p>}
                   {last && <span className="chat-time">{pending.has(message.id) ? "Sending..." : timeOf(message.created_at)}</span>}
                 </div>
               </li>

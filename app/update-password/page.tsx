@@ -29,8 +29,12 @@ export default function UpdatePasswordPage() {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) setErrorMessage(error.message);
       else {
+        // Whoever knew the old password shouldn't stay logged in.
+        const others = await supabase.auth.signOut({ scope: "others" });
         setComplete(true);
-        setMessage("Your password has been updated.");
+        setMessage(others.error
+          ? "Your password has been updated. We couldn't log out your other devices, so check them in Settings."
+          : "Your password has been updated, and your other devices were logged out.");
       }
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Could not update your password. Please try again.");
