@@ -68,8 +68,10 @@ motion; and a keyboard-accessible skip link.
    [`supabase/calls.sql`](supabase/calls.sql),
    [`supabase/posts.sql`](supabase/posts.sql),
    [`supabase/map.sql`](supabase/map.sql),
-   [`supabase/account.sql`](supabase/account.sql), and
-   [`supabase/security.sql`](supabase/security.sql), in that order.
+   [`supabase/account.sql`](supabase/account.sql),
+   [`supabase/security.sql`](supabase/security.sql), and
+   [`supabase/blocks.sql`](supabase/blocks.sql), in that order.
+   If you ever re-run `calls.sql`, run `blocks.sql` again afterwards.
    Run `security.sql` again whenever you add a table, so it's protected too.
    If you ever re-run `friends.sql`, run `account.sql` again afterwards: both
    define the friend-suggestions function, and `account.sql` has the newer one.
@@ -229,6 +231,18 @@ Settings has:
 - **Privacy**: a private account (only friends see your posts, likes and comments,
   enforced by the database), showing your name, showing your city on the map, and
   appearing in friend suggestions, and who can send you friend requests.
+
+### Blocking
+
+Members can block someone from their profile, and unblock them there or in Settings under
+Privacy. `supabase/blocks.sql` enforces it in both directions: neither person sees the
+other's profile, posts, likes, comments or friend-list entries, or their one-to-one chat
+(it comes back after unblocking). Blocking ends a friendship or request and stops new ones.
+In groups they're both in, they stay members but don't see each other's messages and can't
+be on the same call. Nobody is told they've been blocked.
+
+Admins can still see members who have blocked them, so they can review reports. An admin
+who blocks someone stops seeing that person too, including in reports.
 
 Post pictures and songs are stored in public storage buckets, so anyone who
 already has a file's direct link can still open it. A private account stops

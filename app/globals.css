@@ -1294,3 +1294,10 @@ body[data-setup] .main-nav, body[data-setup] .nav-account, body[data-setup] .sit
 .login-alert-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .chat-warning { display: flex; align-items: flex-start; gap: 6px; max-width: 320px; margin: 5px 0 0; color: var(--danger); font-size: .78rem; line-height: 1.4; }
 .chat-warning svg { flex: 0 0 auto; margin-top: 1px; }
+
+/* ---------- Blocking ---------- */
+.block-effects { display: grid; gap: 8px; margin: 0 0 14px; padding: 0 0 0 20px; font-size: .92rem; }
+.blocked-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.blocked-heading { margin: 0 0 6px; font-size: .9rem; }
+.blocked-list { margin-bottom: 6px; }
+.blocked-list li > span:not(.avatar) { flex: 1; }

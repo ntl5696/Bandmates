@@ -54,6 +54,9 @@ export default function DiscoverPage() {
   }, [user]);
 
   // Only people who turned the map on, and only once the map is opened.
+  // Load the map again on coming back: someone may have been blocked, or moved.
+  useEffect(() => () => setMapData(null), []);
+
   useEffect(() => {
     if (!user || view !== "map" || mapData) return;
     let stale = false;

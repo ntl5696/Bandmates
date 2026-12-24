@@ -88,7 +88,7 @@ export default function GroupInfo({ conversationId, name, me, members, profiles,
               <Avatar name={handleOf(person, "?")} seed={member.user_id} src={person?.avatar_url} size="sm" />
               {member.user_id === me
                 ? <span><strong>You</strong>{member.role === "admin" && <small className="member-role">Admin</small>}</span>
-                : <span><Link href={profileHref({ id: member.user_id, username: person?.username })} onClick={onClose}><strong>{handleOf(person)}</strong></Link><small>{member.role === "admin" ? <span className="member-role">Admin</span> : person?.area}</small></span>}
+                : <span><Link href={profileHref({ id: member.user_id, username: person?.username })} onClick={onClose}><strong>{handleOf(person, "Unavailable member")}</strong></Link><small>{member.role === "admin" ? <span className="member-role">Admin</span> : person?.area}</small></span>}
               {amAdmin && member.user_id !== me && (
                 <span className="member-actions">
                   <button type="button" className="button button-ghost button-sm" disabled={busy}
