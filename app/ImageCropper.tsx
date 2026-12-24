@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
 import { OUTPUT_SIZES, encodeCanvas, loadImage, type ImageKind } from "../lib/profile-images";
+import { useModal } from "../lib/useModal";
 
 type ImageCropperProps = {
   kind: ImageKind;
@@ -32,8 +33,9 @@ export default function ImageCropper({ kind, src, onCancel, onApply }: ImageCrop
     return { width, height: kind === "avatar" ? width : Math.round(width / 3) };
   });
 
+  useModal(dialogRef);
+
   useEffect(() => {
-    dialogRef.current?.showModal();
     let stale = false;
     loadImage(src).then(loaded => { if (!stale) setImage(loaded); }, error => { if (!stale) setLoadError(error.message); });
     return () => { stale = true; };

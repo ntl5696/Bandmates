@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
+import { Suspense } from "react";
 import BrandMark from "./BrandMark";
+import CallProvider from "./calls/CallProvider";
+import OnboardingGate from "./OnboardingGate";
 import { PreferencesProvider } from "./PreferencesProvider";
 import SiteHeader from "./SiteHeader";
+import Tour from "./Tour";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display" });
@@ -20,7 +24,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <PreferencesProvider>
           <a className="skip-link" href="#main-content">Skip to main content</a>
           <SiteHeader />
-          <main id="main-content" tabIndex={-1}>{children}</main>
+          <Suspense fallback={null}><OnboardingGate /></Suspense>
+          <Suspense fallback={null}><Tour /></Suspense>
+          <CallProvider><main id="main-content" tabIndex={-1}>{children}</main></CallProvider>
           <footer className="site-footer">
             <Link className="brand footer-brand" href="/"><BrandMark />bandmates<span className="brand-period">.</span></Link>
             <span>Good music has no borders.</span>

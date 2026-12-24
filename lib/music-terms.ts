@@ -4,6 +4,10 @@
 
 export type MusicTermKind = "instrument" | "genre";
 
+/** The ones shown as checkboxes; everything else is found by typing. */
+export const COMMON_INSTRUMENTS = ["vocals", "guitar", "bass", "drums", "keys", "piano", "violin", "saxophone", "trumpet", "production"];
+export const COMMON_GENRES = ["rock", "indie", "pop", "jazz", "soul", "r&b", "hip hop", "electronic", "folk", "metal", "punk", "country"];
+
 const instruments = [
   // Voice
   "vocals", "backing vocals", "rap", "beatboxing", "choir",

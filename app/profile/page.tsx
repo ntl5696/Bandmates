@@ -3,18 +3,19 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { blockedLanguageMessage, containsBlockedLanguage } from "../../lib/moderation";
-import { isKnownMusicTerm } from "../../lib/music-terms";
+import { COMMON_GENRES, COMMON_INSTRUMENTS, isKnownMusicTerm } from "../../lib/music-terms";
 import { precheckImage } from "../../lib/image-precheck";
 import { checkImageFile, deleteUnusedImage, loadImage, photoIdOf, saveProfileImage, sourceUrlFor, type ImageKind } from "../../lib/profile-images";
 import { supabase } from "../../lib/supabase";
 import { useUser } from "../../lib/useUser";
+import { useUsernameStatus } from "../../lib/useUsernameStatus";
 import Avatar, { Cover, toneFor } from "../Avatar";
 import Icon from "../Icon";
 import ImageCropper from "../ImageCropper";
 import LocationInput from "../LocationInput";
 import ProfileCard from "../ProfileCard";
 import TagPicker from "../TagPicker";
-import { cleanUsername, nextUsernameChange, PROFILE_SAVED_EVENT, profileHref, USERNAME_COOLDOWN_DAYS, USERNAME_MAX, usernameProblem, type Profile, type ProfileSavedDetail } from "../../lib/profiles";
+import { cleanUsername, nextUsernameChange, PROFILE_SAVED_EVENT, profileHref, profileSaveErrorMessage, USERNAME_COOLDOWN_DAYS, USERNAME_MAX, usernameProblem, type Profile, type ProfileSavedDetail } from "../../lib/profiles";
 import { forgetProfile } from "../../lib/profile-cache";
 
 type ProfileForm = {
@@ -39,9 +40,6 @@ const imageField = (kind: ImageKind) => (kind === "avatar" ? "avatar_url" : "ban
 
 const blank: ProfileForm = { username: "", name: "", show_name: true, area: "", instruments: [], genres: [], looking_for: "", clip_url: "", is_adult: false, avatar_url: null, banner_url: null, latitude: null, longitude: null, show_on_map: false };
 
-const INSTRUMENTS = ["vocals", "guitar", "bass", "drums", "keys", "piano", "violin", "saxophone", "trumpet", "production"];
-const GENRES = ["rock", "indie", "pop", "jazz", "soul", "r&b", "hip hop", "electronic", "folk", "metal", "punk", "country"];
-
 export default function ProfilePage() {
   const user = useUser();
   const [form, setForm] = useState(blank);
@@ -53,11 +51,10 @@ export default function ProfilePage() {
   const [areaPicked, setAreaPicked] = useState(false);
   // Whether the database has the map setting yet (supabase/map.sql), so saving works before it's run.
   const [hasMapSetting, setHasMapSetting] = useState(false);
-  // The username already saved, and whether a new one is free.
+  // The username already saved.
   const [savedUsername, setSavedUsername] = useState("");
   // When the username was last changed: it can change once every 14 days.
   const [usernameChangedAt, setUsernameChangedAt] = useState<string | null>(null);
-  const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "available" | "taken" | "error">("idle");
   const [showAreaError, setShowAreaError] = useState(false);
   // Pictures already on the saved profile, so replaced ones can be cleaned up after saving.
   const [savedImages, setSavedImages] = useState<Images>({ avatar_url: null, banner_url: null });
@@ -110,24 +107,7 @@ export default function ProfilePage() {
     return () => { stale = true; };
   }, [user]);
 
-  // Check that a new username is free, shortly after typing stops.
-  const wantedUsername = form.username;
-  const usernameToCheck = user && wantedUsername && wantedUsername !== savedUsername && !usernameProblem(wantedUsername) ? wantedUsername : "";
-  useEffect(() => {
-    if (!usernameToCheck || !user) return;
-    let stale = false;
-    const timer = setTimeout(async () => {
-      setUsernameStatus("checking");
-      // Also counts usernames someone gave up in the last 14 days, which are held for them.
-      const held = await supabase.rpc("username_available", { handle: usernameToCheck });
-      if (stale) return;
-      if (!held.error && typeof held.data === "boolean") { setUsernameStatus(held.data ? "available" : "taken"); return; }
-      const { data, error } = await supabase.from("profiles").select("id").eq("username", usernameToCheck).neq("id", user.id).limit(1);
-      if (stale) return;
-      setUsernameStatus(error ? "error" : data.length ? "taken" : "available");
-    }, 350);
-    return () => { stale = true; clearTimeout(timer); };
-  }, [usernameToCheck, user]);
+  const usernameStatus = useUsernameStatus(user?.id, form.username, savedUsername);
 
   // Quick in-browser check, then the reposition window. The server checks again on upload.
   async function chooseImage(kind: ImageKind, file: File | undefined) {
@@ -240,24 +220,9 @@ export default function ProfilePage() {
         updated_at: new Date().toISOString(),
       });
       const kept = error ? null : await supabase.from("profile_private").upsert({ id: user.id, full_name: realName, updated_at: new Date().toISOString() });
-      if (!error && kept?.error) {
-        setSaveError(/profile_private/.test(kept.error.message)
-          ? "Usernames and privacy aren't set up in the database yet. Run supabase/account.sql in the Supabase SQL Editor."
-          : kept.error.message);
-      } else if (error) {
-        setSaveError(error.hint === "username_cooldown" || error.hint === "username_held"
-          ? error.message
-          : error.code === "23505" && /username/.test(error.message)
-          ? `@${form.username} is taken. Try another username.`
-          : /username|show_name|private_account|profiles_name_check/.test(error.message)
-            ? "Usernames and privacy aren't set up in the database yet. Run supabase/account.sql in the Supabase SQL Editor."
-            : /avatar_url|banner_url/.test(error.message)
-          ? "Profile pictures aren't set up in the database yet. Run supabase/profile-images.sql in the Supabase SQL Editor."
-          : /latitude|longitude/.test(error.message)
-            ? "City locations aren't set up in the database yet. Run supabase/friends.sql in the Supabase SQL Editor."
-            : /show_on_map/.test(error.message)
-              ? "The musicians map isn't set up in the database yet. Run supabase/map.sql in the Supabase SQL Editor."
-              : error.message);
+      const failure = error ?? kept?.error;
+      if (failure) {
+        setSaveError(profileSaveErrorMessage(failure, form.username));
       } else {
         setMessage("Your profile is saved. Go meet some musicians.");
         if (savedUsername && form.username !== savedUsername) setUsernameChangedAt(new Date().toISOString());
@@ -382,7 +347,7 @@ export default function ProfilePage() {
             <div className="form-grid">
               <div className="field">
                 <label htmlFor="profile-username">Username</label>
-                <div className="username-input"><span aria-hidden="true">@</span><input id="profile-username" readOnly={Boolean(nextChange)} required minLength={3} maxLength={USERNAME_MAX} autoComplete="username" autoCapitalize="none" spellCheck={false} aria-invalid={flagged.username || Boolean(usernameNote.error) || undefined} aria-describedby="username-hint" value={form.username} onChange={event => { const username = cleanUsername(event.target.value); setForm(current => ({ ...current, username })); setUsernameStatus("idle"); }} placeholder="your_username" /></div>
+                <div className="username-input"><span aria-hidden="true">@</span><input id="profile-username" readOnly={Boolean(nextChange)} required minLength={3} maxLength={USERNAME_MAX} autoComplete="username" autoCapitalize="none" spellCheck={false} aria-invalid={flagged.username || Boolean(usernameNote.error) || undefined} aria-describedby="username-hint" value={form.username} onChange={event => { const username = cleanUsername(event.target.value); setForm(current => ({ ...current, username })); }} placeholder="your_username" /></div>
                 {flagged.username ? fieldError(true, "username-hint") : <small id="username-hint" className={usernameNote.error ? "field-error" : undefined} role={usernameNote.error ? "alert" : undefined}>{usernameNote.text}</small>}
               </div>
               <div className="field">
@@ -403,8 +368,8 @@ export default function ProfilePage() {
           </section>
           <section className="panel">
             <div className="form-section-heading"><h2>Your sound</h2><p>What do you play? What do you love listening to?</p></div>
-            <TagPicker legend="Instruments" kind="instrument" hint="Check everything you play, or type to find more." options={INSTRUMENTS} selected={form.instruments} onChange={instruments => setForm({ ...form, instruments })} addPlaceholder="Another instrument, e.g. cello" />
-            <TagPicker legend="Genres" kind="genre" hint="Check the genres you love, or type to find more." options={GENRES} selected={form.genres} onChange={genres => setForm({ ...form, genres })} addPlaceholder="Another genre, e.g. shoegaze" />
+            <TagPicker legend="Instruments" kind="instrument" hint="Check everything you play, or type to find more." options={COMMON_INSTRUMENTS} selected={form.instruments} onChange={instruments => setForm({ ...form, instruments })} addPlaceholder="Another instrument, e.g. cello" />
+            <TagPicker legend="Genres" kind="genre" hint="Check the genres you love, or type to find more." options={COMMON_GENRES} selected={form.genres} onChange={genres => setForm({ ...form, genres })} addPlaceholder="Another genre, e.g. shoegaze" />
             {flagged.tags && <p className="field-error" role="alert">One of your instruments or genres has language we don&apos;t allow. Uncheck it to remove it.</p>}
             {!flagged.tags && unknownTags.length > 0 && <p className="field-error" role="alert">{unknownTags.map(tag => `"${tag}"`).join(", ")} {unknownTags.length === 1 ? "isn't a" : "aren't"} recognized {unknownTags.length === 1 ? "instrument or genre" : "instruments or genres"}. Uncheck {unknownTags.length === 1 ? "it" : "them"} to save your profile.</p>}
           </section>

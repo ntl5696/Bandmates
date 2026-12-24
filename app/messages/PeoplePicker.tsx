@@ -1,11 +1,12 @@
 "use client";
 
 import { handleOf } from "../../lib/profiles";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Avatar from "../Avatar";
 import Icon from "../Icon";
 import { blockedLanguageMessage, containsBlockedLanguage } from "../../lib/moderation";
 import type { MiniProfile } from "./shared";
+import { useModal } from "../../lib/useModal";
 
 type PeoplePickerProps = {
   /** "new" starts a chat (one friend) or a group (two or more); "add" adds people to a group. */
@@ -26,7 +27,7 @@ export default function PeoplePicker({ mode, friends, exclude = [], onCancel, on
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => { dialogRef.current?.showModal(); }, []);
+  useModal(dialogRef);
 
   const available = useMemo(() => {
     const wanted = search.trim().toLowerCase();

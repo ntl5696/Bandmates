@@ -239,3 +239,47 @@ export function sing() {
   voice.stop(now + 1.05);
   vibrato.stop(now + 1.05);
 }
+
+/** Gets sound ready for later. Call it from a click or key press. */
+export function wakeSound() {
+  audio();
+}
+
+export const canPlaySound = () => context?.state === "running";
+
+/** Two soft, rising bell notes for a new message. */
+export function playDing() {
+  const { ctx, out } = audio();
+  for (const [midi, delay] of [[81, 0], [88, 0.11]] as const) {
+    const start = ctx.currentTime + delay;
+    const gain = envelope(ctx, 0.28, 0.008, 0.7, start);
+    gain.connect(out);
+    for (const [multiple, level] of [[1, 1], [3, 0.12]] as const) {
+      const oscillator = ctx.createOscillator();
+      const partial = ctx.createGain();
+      oscillator.frequency.value = noteFrequency(midi) * multiple;
+      partial.gain.value = level;
+      oscillator.connect(partial).connect(gain);
+      oscillator.start(start);
+      oscillator.stop(start + 0.75);
+    }
+  }
+}
+
+/** One round of ringing: a little arpeggio for an incoming call, two low notes while you wait for an answer. */
+export function playRing(incoming: boolean) {
+  const { ctx, out } = audio();
+  const notes = incoming
+    ? [[76, 0], [81, 0.16], [85, 0.32], [88, 0.48], [85, 0.72], [88, 0.88]] as const
+    : [[64, 0], [64, 0.45]] as const;
+  for (const [midi, delay] of notes) {
+    const start = ctx.currentTime + delay;
+    const gain = envelope(ctx, incoming ? 0.3 : 0.12, 0.01, incoming ? 0.5 : 0.35, start);
+    const oscillator = ctx.createOscillator();
+    oscillator.type = incoming ? "triangle" : "sine";
+    oscillator.frequency.value = noteFrequency(midi);
+    oscillator.connect(gain).connect(out);
+    oscillator.start(start);
+    oscillator.stop(start + 0.55);
+  }
+}

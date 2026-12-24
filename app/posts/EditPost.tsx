@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Icon from "../Icon";
 import PostTags, { splitTags } from "./PostTags";
 import { blockedLanguageMessage, containsBlockedLanguage } from "../../lib/moderation";
 import { CAPTION_LIMIT, MAX_TAGS, updatePost, type Post } from "../../lib/posts";
+import { useModal } from "../../lib/useModal";
 
 type EditPostProps = {
   post: Post;
@@ -23,7 +24,7 @@ export default function EditPost({ post, me, onCancel, onSaved }: EditPostProps)
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => { dialogRef.current?.showModal(); }, []);
+  useModal(dialogRef);
 
   const song = post.kind === "song";
   const tags = [...instruments, ...genres];

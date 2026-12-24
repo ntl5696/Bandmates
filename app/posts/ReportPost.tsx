@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Icon from "../Icon";
 import { reportPost, reportReasons } from "../../lib/posts";
+import { useModal } from "../../lib/useModal";
 
 /** The report form for a post, opened from its menu. */
 export default function ReportPost({ postId, authorName, onClose }: { postId: string; authorName: string; onClose: () => void }) {
@@ -13,7 +14,7 @@ export default function ReportPost({ postId, authorName, onClose }: { postId: st
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => { dialogRef.current?.showModal(); }, []);
+  useModal(dialogRef);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

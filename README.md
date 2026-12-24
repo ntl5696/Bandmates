@@ -7,6 +7,7 @@ with Supabase for email-link sign-in and profile storage.
 
 - `/` introduces Bandmates and explains how to get started.
 - `/login` supports password, email-link, and Google sign-in.
+- `/welcome` walks new members through setting up their account (see below).
 - `/update-password` lets users choose a new password from a reset email.
 - `/feed` shows posts (photos, songs, and videos) in three tabs: Friends (you and
   your friends), Everyone, and Yours.
@@ -62,6 +63,8 @@ motion; and a keyboard-accessible skip link.
    [`supabase/image-moderation.sql`](supabase/image-moderation.sql), and
    [`supabase/friends.sql`](supabase/friends.sql),
    [`supabase/messages.sql`](supabase/messages.sql),
+   [`supabase/chat-mutes.sql`](supabase/chat-mutes.sql),
+   [`supabase/calls.sql`](supabase/calls.sql),
    [`supabase/posts.sql`](supabase/posts.sql),
    [`supabase/map.sql`](supabase/map.sql), and
    [`supabase/account.sql`](supabase/account.sql), in that order.
@@ -175,6 +178,27 @@ location. `map.sql` also rounds stored coordinates to about 1 km, even if a
 client sends more precise numbers, and the map can't zoom in far enough to show
 streets.
 
+## Setting up a new account
+
+After signing up (with email, a link, or Google), new members go to `/welcome`,
+which asks for one thing at a time: username and 18+ confirmation, city, profile
+picture, instruments and genres, a short introduction, privacy, display options,
+and people to add. The first two are required, because a profile can't exist
+without them; everything else can be skipped.
+
+Until setup is finished, every other page sends them back to `/welcome`
+(`app/OnboardingGate.tsx`). The step they're on is saved on their account
+(`onboarding` in the Supabase Auth user metadata), so they can carry on from any
+device. Members who already had a profile aren't asked; anyone who signed up
+before but never made a profile is.
+
+### The guided tour
+
+When setup is finished, a short tour (`app/Tour.tsx`) highlights each part of the
+menu in turn. It can be skipped, only starts by itself once (`tour` in the user
+metadata), and can be taken again from the bottom of Settings. Members from
+before the tour existed only see it if they start it there.
+
 ## Usernames and privacy
 
 Like Instagram, everyone has a unique username (3 to 30 lowercase letters,
@@ -231,6 +255,38 @@ and the open chat on the right (one at a time on phones).
 - You can unsend your own messages. Messages are checked for blocked language
   before they're sent, like profiles.
 - The header shows how many chats have unread messages.
+- **A ding** plays for new messages while Bandmates is open in a tab, on any page,
+  except for the chat you're looking at. Browsers only allow sound after you've
+  clicked or typed something on the page.
+- **Muting.** The bell at the top of a chat turns its ding off for 1, 8 or 24
+  hours, or until you turn it back on. Muted chats still show as unread. Mutes are
+  saved on your account (`chat_mutes`), and only you can see them.
+
+### Voice and video calls
+
+The phone and camera buttons at the top of a chat start a call. It rings for
+everyone in the chat, on any page, for 45 seconds. Up to 6 people can be on a
+call; in a group, others can join later with **Join call**. The call can be shrunk
+to a small window while you use the rest of the site.
+
+- Sound and picture go directly between browsers (WebRTC, encrypted) and aren't
+  recorded or stored. `calls.sql` only handles ringing, who's on the call, and
+  connecting the browsers. A direct connection means the people on a call can
+  technically see each other's IP address, as with any direct call.
+- Browsers only allow the microphone and camera on `https` pages and `localhost`.
+- Calls only ring while Bandmates is open in a tab. Muted chats show the call
+  without the ringing sound.
+- **Some networks block direct connections** (some offices, schools and mobile
+  networks). Calls between them need a TURN server, which passes the call along.
+  Get one from a provider such as Cloudflare or Metered, then set:
+
+  ```dotenv
+  NEXT_PUBLIC_TURN_URL=turn:your-server.example:3478,turns:your-server.example:5349
+  NEXT_PUBLIC_TURN_USERNAME=your-username
+  NEXT_PUBLIC_TURN_CREDENTIAL=your-password
+  ```
+
+  These are visible to anyone using the site, so set a usage limit with the provider.
 
 Chats are only visible to their members. Creating chats and changing members
 goes through database functions that check friendships, never direct writes.

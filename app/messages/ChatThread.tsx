@@ -4,8 +4,10 @@ import { handleOf, profileHref } from "../../lib/profiles";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Avatar from "../Avatar";
+import CallButtons from "../calls/CallButtons";
 import Icon from "../Icon";
 import GroupInfo from "./GroupInfo";
+import MuteMenu from "./MuteMenu";
 import { ChatAvatar, chatTitle, firstName, type MiniProfile, type ProfileMap } from "./shared";
 import { supabase } from "../../lib/supabase";
 import { blockedLanguageMessage, containsBlockedLanguage } from "../../lib/moderation";
@@ -20,6 +22,8 @@ type ChatThreadProps = {
   ensureProfiles: (ids: (string | null)[]) => Promise<void>;
   friends: MiniProfile[];
   friendIds: Set<string>;
+  mutedUntil: string | null | undefined;
+  onMuteChange: (conversationId: string, until: string | null | undefined) => void;
   onBack: () => void;
   onRead: (conversationId: string) => void;
   onChanged: () => void;
@@ -36,7 +40,7 @@ const at = (iso: string) => Date.parse(iso);
 const byTime = (a: Message, b: Message) => at(a.created_at) - at(b.created_at);
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
-export default function ChatThread({ conversationId, me, profiles, ensureProfiles, friends, friendIds, onBack, onRead, onChanged, onLeft }: ChatThreadProps) {
+export default function ChatThread({ conversationId, me, profiles, ensureProfiles, friends, friendIds, mutedUntil, onMuteChange, onBack, onRead, onChanged, onLeft }: ChatThreadProps) {
   const [status, setStatus] = useState<Status>("loading");
   const [meta, setMeta] = useState<Meta | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -212,7 +216,11 @@ export default function ChatThread({ conversationId, me, profiles, ensureProfile
         <h2>{direct ? <Link href={profileHref(direct)}>{title}</Link> : title || "Chat"}</h2>
         {meta && <p>{isGroup ? `${members.length} members` : direct?.area}</p>}
       </div>
+      <div className="chat-actions">
+      {meta && status === "ready" && canSend && <CallButtons conversationId={conversationId} isGroup={isGroup} />}
+      {meta && status === "ready" && <MuteMenu conversationId={conversationId} me={me} mutedUntil={mutedUntil} onChange={onMuteChange} />}
       {isGroup && <button type="button" className="icon-button" onClick={() => setShowInfo(true)} aria-label="Group details" title="Group details"><Icon name="info" /></button>}
+      </div>
     </header>
   );
 
